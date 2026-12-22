@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Meine Gewohnheiten</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#27282b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Habits">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<!-- Icons: Lucide (lucide.dev), ISC-Lizenz -->
+<style>
+:root{color-scheme:dark;--bg:#27282b;--card:#333538;--card2:#414347;--ink:#efeff0;--dim:#b7b9bd;--hot:#d98f7a}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.4 ui-rounded,"SF Pro Rounded",Nunito,system-ui,sans-serif;min-height:100dvh}
+button,input{font:inherit;color:inherit}
+button{border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none;display:block}
+[hidden]{display:none!important}
+html:has(dialog[open]){overflow:hidden}
+main{max-width:620px;margin:auto;padding:calc(18px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) calc(112px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+h1{font-size:32px;line-height:1.1;margin:0;font-weight:800;letter-spacing:-.02em}
+h2{font-size:18px;margin:28px 0 12px;font-weight:700}
+.sub{color:var(--dim);margin:2px 0 0}
+.blob{width:44px;height:44px;border-radius:16px;display:grid;place-items:center;background:var(--c);color:#1e1f22;flex:none}
+.rnd{width:48px;height:48px;border-radius:18px;background:var(--card);display:grid;place-items:center;flex:none}
+.rnd:disabled{opacity:.3}
+/* Tagesleiste */
+#strip{display:grid;grid-template-columns:repeat(7,minmax(0,54px));justify-content:center;gap:clamp(4px,1.6vw,10px);margin-top:16px}
+#strip button{height:74px;border-radius:24px;background:var(--card);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:13px;color:var(--dim)}
+#strip b{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-size:16px;color:var(--ink);background:radial-gradient(circle,var(--card) 14.5px,transparent 15.2px),conic-gradient(var(--hot) var(--p),#53565b 0)}
+#strip [aria-pressed=true]{background:var(--ink);color:#4a4c50}
+#strip [aria-pressed=true] b{color:#1e1f22;background:radial-gradient(circle,var(--ink) 14.5px,transparent 15.2px),conic-gradient(#b9634b var(--p),#c3c4c7 0)}
+/* Liste heute */
+.bar{display:flex;align-items:center;justify-content:space-between;min-height:44px;margin:12px 0 6px;color:var(--dim);font-size:15px}
+.bar button{min-height:44px;padding:0 4px 0 14px;font-weight:600;color:var(--ink);display:flex;align-items:center;gap:7px}
+.bar svg{width:19px;height:19px}
+.hab{display:flex;align-items:center;background:var(--card);border-radius:24px;margin-bottom:8px;min-height:64px}
+.hab .hit{flex:1;display:flex;align-items:center;gap:12px;text-align:left;padding:10px 0 10px 10px;min-height:64px;border-radius:24px}
+.hab .hit>span:nth-child(2){flex:1}
+.hab strong{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:16px;line-height:1.2;overflow-wrap:anywhere}
+.hab small{display:block;font-size:13px;color:var(--dim);margin-top:2px}
+.chk{width:30px;height:30px;border-radius:50%;border:3px solid #6d7076;display:grid;place-items:center;flex:none}
+.chk svg{display:none;width:17px;height:17px;stroke-width:4}
+.hab .calb{width:52px;height:64px;display:grid;place-items:center;color:var(--dim);flex:none;border-radius:20px}
+.calb svg{width:21px;height:21px}
+.done{background:var(--c);color:#1e1f22}
+.done small,.done .calb{color:#1e1f22}
+.done .blob{background:#1e1f22;color:var(--c)}
+.done .chk{border-color:#1e1f22;background:#1e1f22;color:var(--c)}
+.done .chk svg{display:block}
+.pop{animation:pop .25s}
+@keyframes pop{50%{transform:scale(1.025)}}
+.grip{width:60px;height:64px;display:grid;place-items:center;color:var(--dim);touch-action:none;cursor:grab;flex:none;border-radius:20px}
+.sorting .hab{padding-left:10px;gap:12px;user-select:none;-webkit-user-select:none}
+.sorting .hab strong{flex:1}
+.drag{position:relative;z-index:1;background:#4d5054;box-shadow:0 10px 24px #0007}
+.pre{display:grid;gap:8px}
+.pre button{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:24px;padding:10px 18px 10px 10px;text-align:left;font-weight:600}
+.pre button>svg{margin-left:auto;color:var(--dim)}
+/* Übersicht */
+#list{margin-top:16px}
+.row{display:block;width:100%;text-align:left;background:var(--card);border-radius:28px;padding:14px;margin-bottom:12px}
+.top{display:flex;align-items:center;gap:12px}
+.top>span:nth-child(2){flex:1}
+.top strong{display:block;font-size:17px;line-height:1.2;overflow-wrap:anywhere}
+.top small{display:block;font-size:14px;color:var(--dim);margin-top:2px}
+.top>svg{width:20px;height:20px;color:var(--dim)}
+.wk{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:14px;text-align:center;font-size:13px;color:var(--dim)}
+.wk i{display:grid;place-items:center;height:30px;border-radius:11px;background:var(--card2);margin-top:4px;color:#1e1f22}
+.wk i.on{background:var(--c)}.wk i.off{background:none;box-shadow:inset 0 0 0 2px var(--card2)}
+.wk svg{width:17px;height:17px;stroke-width:3.5}
+.nums{display:grid;grid-template-columns:repeat(3,1fr);margin-top:14px;padding-top:12px;border-top:2px solid var(--card2);text-align:center}
+.nums span{font-size:13px;line-height:1.3;color:var(--dim)}
+.nums b{display:block;color:var(--ink);font-size:19px;line-height:1.25;font-variant-numeric:tabular-nums}
+.box{background:var(--card);border-radius:28px;padding:16px}
+.box p{margin:0 0 14px;color:var(--dim);font-size:15px}
+.btns{display:flex;flex-wrap:wrap;gap:10px}
+.btn{min-height:50px;padding:0 18px;border-radius:25px;background:var(--card2);font-weight:700;flex:1 1 auto}
+.main{background:var(--hot);color:#2a1510}
+.warn{background:#5d3a3f;color:#f3d5d8}
+/* Leiste unten */
+nav{position:fixed;z-index:2;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:6px;background:#3f4145;border-radius:36px;padding:6px;box-shadow:0 10px 30px #0006}
+nav button{height:54px;min-width:100px;border-radius:29px;display:grid;place-items:center;align-content:center;font-size:13px;font-weight:600;color:#cfd0d3;gap:2px}
+nav [aria-current=page]{background:#5a5d62;color:var(--ink)}
+nav #add{min-width:58px;width:58px;height:58px;background:var(--hot);color:#2a1510}
+nav #add svg{width:29px;height:29px;stroke-width:2.8}
+/* Fenster: immer ganzer Bildschirm */
+dialog{border:0;color:var(--ink);background:var(--bg);width:100%;height:100dvh;max-width:none;max-height:none;margin:0;overflow-y:auto;overscroll-behavior:contain;padding:calc(10px + env(safe-area-inset-top)) max(16px,calc(50% - 294px),env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) max(16px,calc(50% - 294px),env(safe-area-inset-left))}
+dialog::backdrop{background:var(--bg)}
+.head{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px}
+.head strong{font-size:18px}
+.head .main{flex:none;min-height:48px}
+/* Erstellen */
+#dlg[open]{display:flex;flex-direction:column}
+#form{flex:1;display:flex;flex-direction:column}
+#form h3{margin:clamp(12px,2.6vh,24px) 0 8px;font-size:15px;color:var(--dim);font-weight:600}
+#pick{align-self:center;display:grid;justify-items:center;gap:8px;font-size:15px;font-weight:600;margin:clamp(6px,2.4vh,26px) 0 clamp(10px,2.2vh,22px);border-radius:28px}
+#prev{width:clamp(66px,13vh,108px);height:clamp(66px,13vh,108px);border-radius:32%}
+#prev svg{width:52%;height:52%}
+#name{width:100%;height:54px;border:0;border-radius:20px;background:var(--card);padding:0 18px;font-size:18px;font-weight:600}
+#name::placeholder{color:#a5a7ab;font-weight:400}
+.grid{display:grid;gap:8px}
+#cols{grid-template-columns:repeat(6,1fr)}
+#cols button{height:44px;border-radius:16px;background:var(--k);color:#1e1f22;display:grid;place-items:center}
+#cols svg{display:none;stroke-width:4}
+#cols [aria-checked=true] svg{display:block}
+.seven{grid-template-columns:repeat(7,1fr)}
+.seven button{height:46px;border-radius:16px;background:var(--card);font-weight:700;font-size:15px}
+.seven [aria-pressed=true],.seven [aria-checked=true]{background:var(--c);color:#1e1f22}
+.opt{display:flex;align-items:center;gap:12px;width:100%;min-height:46px;text-align:left;font-weight:600;color:var(--dim);border-radius:14px}
+.opt::before{content:"";box-sizing:border-box;width:26px;height:26px;border-radius:50%;border:2.5px solid #7b7e84;flex:none}
+.opt[aria-checked=true]{color:var(--ink)}
+.opt[aria-checked=true]::before{border:7px solid var(--c)}
+.opt span{margin-left:auto;font-weight:400;font-size:15px;color:var(--dim)}
+.seven{margin:2px 0 8px}
+.hint{margin:10px 0 0;font-size:14px;color:var(--dim)}
+#err{color:#f0b3a2;margin:8px 0 0;font-size:15px}
+#del{margin-top:auto;flex:none;width:100%}
+@media(max-height:680px){
+#pick{grid-auto-flow:column;align-items:center;gap:14px;margin:8px 0}
+#prev{width:52px;height:52px}
+#name{height:48px}
+#form h3{margin:10px 0 6px}
+#cols button{height:38px}.seven button{height:40px}.opt{min-height:40px}
+#del{min-height:44px;margin-top:8px}
+}
+/* Bildauswahl */
+#ico .head{position:sticky;top:calc(-10px - env(safe-area-inset-top));background:var(--bg);z-index:1;margin:calc(-10px - env(safe-area-inset-top)) 0 0;padding:calc(10px + env(safe-area-inset-top)) 0 10px}
+#q{flex:1;height:48px;border:0;border-radius:20px;background:var(--card);padding:0 16px}
+#q::placeholder{color:#a5a7ab}
+#icons h3{margin:18px 0 8px;font-size:15px;color:var(--dim);font-weight:600}
+#icons .grid{grid-template-columns:repeat(auto-fill,minmax(52px,1fr))}
+#icons button{height:54px;border-radius:18px;background:var(--card);display:grid;place-items:center}
+#icons button svg{width:26px;height:26px}
+#icons [aria-checked=true]{background:var(--c);color:#1e1f22}
+/* Kalender */
+#cal .who{display:flex;align-items:center;gap:14px;margin:14px 0 0}
+#cal .who .blob{width:58px;height:58px;border-radius:21px}
+#cal .who .blob svg{width:30px;height:30px}
+#cal .who strong{display:block;font-size:23px;line-height:1.15;overflow-wrap:anywhere}
+#cal .who small{display:block;font-size:15px;color:var(--dim);margin-top:2px}
+#cal .nums{background:var(--card);border:0;border-radius:24px;padding:12px 4px;margin-top:16px}
+#cal .mon{margin:16px 0 10px}
+.cwd,#cGrid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;text-align:center}
+.cwd{font-size:13px;color:var(--dim);margin-bottom:6px}
+#cGrid button{height:46px;border-radius:17px;background:var(--card);font-weight:600}
+#cGrid .off{background:none;box-shadow:inset 0 0 0 2px var(--card)}
+#cGrid button:disabled{background:none;box-shadow:none;color:#85878c;cursor:default}
+#cGrid .now{box-shadow:inset 0 0 0 2px var(--ink)}
+#cGrid .hit{background:var(--c);color:#1e1f22}
+#toast{position:fixed;z-index:3;left:50%;transform:translateX(-50%);bottom:calc(96px + env(safe-area-inset-bottom));background:var(--ink);color:#1e1f22;border-radius:26px;padding:8px 10px 8px 20px;display:flex;align-items:center;gap:12px;width:max-content;max-width:calc(100% - 32px);min-height:50px}
+#toast button{font-weight:800;padding:8px 12px;min-height:44px;color:#96402a}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="heart-pulse" viewBox="0 0 24 24"><path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5" /> <path d="M3.22 13H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27" /></symbol>
+<symbol id="heart" viewBox="0 0 24 24"><path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5" /></symbol>
+<symbol id="pill" viewBox="0 0 24 24"><path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7" /> <path d="m8.5 8.5 7 7" /></symbol>
+<symbol id="tablets" viewBox="0 0 24 24"><circle cx="7" cy="7" r="5" /> <circle cx="17" cy="17" r="5" /> <path d="M12 17h10" /> <path d="m3.46 10.54 7.08-7.08" /></symbol>
+<symbol id="syringe" viewBox="0 0 24 24"><path d="m18 2 4 4" /> <path d="m17 7 3-3" /> <path d="M19 9 8.7 19.3c-1 1-2.5 1-3.4 0l-.6-.6c-1-1-1-2.5 0-3.4L15 5" /> <path d="m9 11 4 4" /> <path d="m5 19-3 3" /> <path d="m14 4 6 6" /></symbol>
+<symbol id="stethoscope" viewBox="0 0 24 24"><path d="M11 2v2" /> <path d="M5 2v2" /> <path d="M5 3H4a2 2 0 0 0-2 2v4a6 6 0 0 0 12 0V5a2 2 0 0 0-2-2h-1" /> <path d="M8 15a6 6 0 0 0 12 0v-3" /> <circle cx="20" cy="10" r="2" /></symbol>
+<symbol id="thermometer" viewBox="0 0 24 24"><path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0" /></symbol>
+<symbol id="bandage" viewBox="0 0 24 24"><path d="M10 10.01h.01" /> <path d="M10 14.01h.01" /> <path d="M14 10.01h.01" /> <path d="M14 14.01h.01" /> <path d="M18 6v12" /> <path d="M6 6v12" /> <rect x="2" y="6" width="20" height="12" rx="2" /></symbol>
+<symbol id="scale" viewBox="0 0 24 24"><path d="M12 3v18" /> <path d="m19 8 3 8a5 5 0 0 1-6 0zV7" /> <path d="M3 7h1a17 17 0 0 0 8-2 17 17 0 0 0 8 2h1" /> <path d="m5 8 3 8a5 5 0 0 1-6 0zV7" /> <path d="M7 21h10" /></symbol>
+<symbol id="weight" viewBox="0 0 24 24"><circle cx="12" cy="5" r="3" /> <path d="M6.5 8a2 2 0 0 0-1.905 1.46L2.1 18.5A2 2 0 0 0 4 21h16a2 2 0 0 0 1.925-2.54L19.4 9.5A2 2 0 0 0 17.48 8Z" /></symbol>
+<symbol id="shower-head" viewBox="0 0 24 24"><path d="m4 4 2.5 2.5" /> <path d="M13.5 6.5a4.95 4.95 0 0 0-7 7" /> <path d="M15 5 5 15" /> <path d="M14 17v.01" /> <path d="M10 16v.01" /> <path d="M13 13v.01" /> <path d="M16 10v.01" /> <path d="M11 20v.01" /> <path d="M17 14v.01" /> <path d="M20 11v.01" /></symbol>
+<symbol id="bath" viewBox="0 0 24 24"><path d="M10 4 8 6" /> <path d="M17 19v2" /> <path d="M2 12h20" /> <path d="M7 19v2" /> <path d="M9 5 7.621 3.621A2.121 2.121 0 0 0 4 5v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5" /></symbol>
+<symbol id="hand" viewBox="0 0 24 24"><path d="M18 11V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2" /> <path d="M14 10V4a2 2 0 0 0-2-2 2 2 0 0 0-2 2v2" /> <path d="M10 10.5V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2v8" /> <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15" /></symbol>
+<symbol id="eye" viewBox="0 0 24 24"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" /> <circle cx="12" cy="12" r="3" /></symbol>
+<symbol id="ear" viewBox="0 0 24 24"><path d="M6 8.5a6.5 6.5 0 1 1 13 0c0 6-6 6-6 10a3.5 3.5 0 1 1-7 0" /> <path d="M15 8.5a2.5 2.5 0 0 0-5 0v1a2 2 0 1 1 0 4" /></symbol>
+<symbol id="bone" viewBox="0 0 24 24"><path d="M17 10c.7-.7 1.69 0 2.5 0a2.5 2.5 0 1 0 0-5 .5.5 0 0 1-.5-.5 2.5 2.5 0 1 0-5 0c0 .81.7 1.8 0 2.5l-7 7c-.7.7-1.69 0-2.5 0a2.5 2.5 0 0 0 0 5c.28 0 .5.22.5.5a2.5 2.5 0 1 0 5 0c0-.81-.7-1.8 0-2.5Z" /></symbol>
+<symbol id="activity" viewBox="0 0 24 24"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2" /></symbol>
+<symbol id="wind" viewBox="0 0 24 24"><path d="M12.8 19.6A2 2 0 1 0 14 16H2" /> <path d="M17.5 8a2.5 2.5 0 1 1 2 4H2" /> <path d="M9.8 4.4A2 2 0 1 1 11 8H2" /></symbol>
+<symbol id="cigarette-off" viewBox="0 0 24 24"><path d="M12 12H3a1 1 0 0 0-1 1v2a1 1 0 0 0 1 1h13" /> <path d="M18 8c0-2.5-2-2.5-2-5" /> <path d="m2 2 20 20" /> <path d="M21 12a1 1 0 0 1 1 1v2a1 1 0 0 1-.5.866" /> <path d="M22 8c0-2.5-2-2.5-2-5" /> <path d="M7 12v4" /></symbol>
+<symbol id="candy-off" viewBox="0 0 24 24"><path d="M10 10v7.9" /> <path d="M11.802 6.145a5 5 0 0 1 6.053 6.053" /> <path d="M14 6.1v2.243" /> <path d="m15.5 15.571-.964.964a5 5 0 0 1-7.071 0 5 5 0 0 1 0-7.07l.964-.965" /> <path d="M16 7V3a1 1 0 0 1 1.707-.707 2.5 2.5 0 0 0 2.152.717 1 1 0 0 1 1.131 1.131 2.5 2.5 0 0 0 .717 2.152A1 1 0 0 1 21 8h-4" /> <path d="m2 2 20 20" /> <path d="M8 17v4a1 1 0 0 1-1.707.707 2.5 2.5 0 0 0-2.152-.717 1 1 0 0 1-1.131-1.131 2.5 2.5 0 0 0-.717-2.152A1 1 0 0 1 3 16h4" /></symbol>
+<symbol id="wine-off" viewBox="0 0 24 24"><path d="M8 22h8" /> <path d="M7 10h3m7 0h-1.343" /> <path d="M12 15v7" /> <path d="M7.307 7.307A12.3 12.3 0 0 0 7 10a5 5 0 0 0 7.391 4.391M8.638 2.981Q8.807 2.511 9 2h6c1.5 4 2 6 2 8q-.001.613-.145 1.198" /> <line x1="2" x2="22" y1="2" y2="22" /></symbol>
+<symbol id="dumbbell" viewBox="0 0 24 24"><path d="M17.596 12.768a2 2 0 1 0 2.829-2.829l-1.768-1.767a2 2 0 0 0 2.828-2.829l-2.828-2.828a2 2 0 0 0-2.829 2.828l-1.767-1.768a2 2 0 1 0-2.829 2.829z" /> <path d="m2.5 21.5 1.4-1.4" /> <path d="m20.1 3.9 1.4-1.4" /> <path d="M5.343 21.485a2 2 0 1 0 2.829-2.828l1.767 1.768a2 2 0 1 0 2.829-2.829l-6.364-6.364a2 2 0 1 0-2.829 2.829l1.768 1.767a2 2 0 0 0-2.828 2.829z" /> <path d="m9.6 14.4 4.8-4.8" /></symbol>
+<symbol id="footprints" viewBox="0 0 24 24"><path d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0" /> <path d="M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0" /> <path d="M16 17h4" /> <path d="M4 13h4" /></symbol>
+<symbol id="bike" viewBox="0 0 24 24"><path d="M12 17.5v-2.672a2 2 0 0 0-.586-1.414l-2.006-2.006a.5.5 0 0 1 .053-.754l3.116-2.337a.5.5 0 0 1 .716.123l1.113 1.67a2 2 0 0 0 1.664.89H17" /> <circle cx="16" cy="5" r="1" fill="currentColor" /> <circle cx="18.5" cy="17.5" r="3.5" /> <circle cx="5.5" cy="17.5" r="3.5" /></symbol>
+<symbol id="person-standing" viewBox="0 0 24 24"><path d="M12 8v6" /> <path d="m16 21-.59-1.27A32.6 32.6 0 0 0 12 14a32.6 32.6 0 0 0-3.41 5.73L8 21" /> <path d="M5 6s3.5 2 7 2 7-2 7-2" /> <circle cx="12" cy="4" r="1" fill="currentColor" /></symbol>
+<symbol id="waves" viewBox="0 0 24 24"><path d="M2 12q2.5 2 5 0t5 0 5 0 5 0" /> <path d="M2 19q2.5 2 5 0t5 0 5 0 5 0" /> <path d="M2 5q2.5 2 5 0t5 0 5 0 5 0" /></symbol>
+<symbol id="mountain" viewBox="0 0 24 24"><path d="M9.895 2.553a1 1 0 0 0-1.777-.021l-.061.135-6 17A1 1 0 0 0 3 21h18a1 1 0 0 0 .942-1.336l-5-14a1 1 0 0 0-1.717-.296l-1.208 1.993a1 1 0 0 1-1.752-.067z" /></symbol>
+<symbol id="trophy" viewBox="0 0 24 24"><path d="M10 14.66V17a1 1 0 0 1-1 1 2 2 0 0 0-2 2v2" /> <path d="M14 14.66V17a1 1 0 0 0 1 1 2 2 0 0 1 2 2v2" /> <path d="M17.916 10H19.5A2.5 2.5 0 0 0 22 7.5V5a1 1 0 0 0-1-1h-3" /> <path d="M4 22h16" /> <path d="M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1z" /> <path d="M6.084 10H4.5A2.5 2.5 0 0 1 2 7.5V5a1 1 0 0 1 1-1h3" /></symbol>
+<symbol id="medal" viewBox="0 0 24 24"><path d="M7.21 15 2.66 7.14a2 2 0 0 1 .13-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.14a2 2 0 0 1 .14 2.2L16.79 15" /> <path d="M11 12 5.12 2.2" /> <path d="m13 12 5.88-9.8" /> <path d="M8 7h8" /> <circle cx="12" cy="17" r="5" /> <path d="M12 18v-2h-.5" /></symbol>
+<symbol id="volleyball" viewBox="0 0 24 24"><path d="M11 7a16 16 20 0 1 10.98 4.362" /> <path d="M12 12a13 13 0 0 1-8.66 5" /> <path d="M16.83 13.634a16 16 0 0 1-9.267 7.328" /> <path d="M20.66 17A13 13 0 0 0 12 12a13 13 0 0 1 0-10" /> <path d="M8.17 15.366a16 16 0 0 1-1.713-11.69" /> <circle cx="12" cy="12" r="10" /></symbol>
+<symbol id="goal" viewBox="0 0 24 24"><path d="M12 13V2l8 4-8 4" /> <path d="M20.561 10.222a9 9 0 1 1-12.55-5.29" /> <path d="M8.002 9.997a5 5 0 1 0 8.9 2.02" /></symbol>
+<symbol id="target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /> <circle cx="12" cy="12" r="6" /> <circle cx="12" cy="12" r="2" /></symbol>
+<symbol id="timer" viewBox="0 0 24 24"><line x1="10" x2="14" y1="2" y2="2" /> <line x1="12" x2="15" y1="14" y2="11" /> <circle cx="12" cy="14" r="8" /></symbol>
+<symbol id="stretch-horizontal" viewBox="0 0 24 24"><rect width="20" height="6" x="2" y="4" rx="2" /> <rect width="20" height="6" x="2" y="14" rx="2" /></symbol>
+<symbol id="flame" viewBox="0 0 24 24"><path d="M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4" /></symbol>
+<symbol id="kayak" viewBox="0 0 24 24"><path d="M18 17a1 1 0 0 0-1 1v1a2 2 0 1 0 2-2z" /> <path d="M20.97 3.61a.45.45 0 0 0-.58-.58C10.2 6.6 6.6 10.2 3.03 20.39a.45.45 0 0 0 .58.58C13.8 17.4 17.4 13.8 20.97 3.61" /> <path d="m6.707 6.707 10.586 10.586" /> <path d="M7 5a2 2 0 1 0-2 2h1a1 1 0 0 0 1-1z" /></symbol>
+<symbol id="swords" viewBox="0 0 24 24"><path d="m13 19 6-6" /> <path d="M14.5 17.5 3.586 6.586A2 2 0 0 1 3 5.172V3h2.172a2 2 0 0 1 1.414.586L17.5 14.5" /> <path d="m14.828 6.172 2.586-2.586A2 2 0 0 1 18.828 3H21v2.172a2 2 0 0 1-.586 1.414l-2.586 2.586" /> <path d="m16 16 4 4" /> <path d="m19 21 2-2" /> <path d="m5 14 4 4" /> <path d="m5 21-2-2" /> <path d="M7.5 16.5 4 20" /></symbol>
+<symbol id="glass-water" viewBox="0 0 24 24"><path d="M5.116 4.104A1 1 0 0 1 6.11 3h11.78a1 1 0 0 1 .994 1.105L17.19 20.21A2 2 0 0 1 15.2 22H8.8a2 2 0 0 1-2-1.79z" /> <path d="M6 12a5 5 0 0 1 6 0 5 5 0 0 0 6 0" /></symbol>
+<symbol id="droplet" viewBox="0 0 24 24"><path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5S5 13 5 15a7 7 0 0 0 7 7" /></symbol>
+<symbol id="milk" viewBox="0 0 24 24"><path d="M8 2h8" /> <path d="M9 2v2.789a4 4 0 0 1-.672 2.219l-.656.984A4 4 0 0 0 7 10.212V20a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2v-9.789a4 4 0 0 0-.672-2.219l-.656-.984A4 4 0 0 1 15 4.788V2" /> <path d="M7 15a6.47 6.47 0 0 1 5 0 6.47 6.47 0 0 0 5 0" /></symbol>
+<symbol id="coffee" viewBox="0 0 24 24"><path d="M10 2v2" /> <path d="M14 2v2" /> <path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1" /> <path d="M6 2v2" /></symbol>
+<symbol id="cup-soda" viewBox="0 0 24 24"><path d="m6 8 1.75 12.28a2 2 0 0 0 2 1.72h4.54a2 2 0 0 0 2-1.72L18 8" /> <path d="M5 8h14" /> <path d="M7 15a6.47 6.47 0 0 1 5 0 6.47 6.47 0 0 0 5 0" /> <path d="m12 8 1-6h2" /></symbol>
+<symbol id="beer" viewBox="0 0 24 24"><path d="M17 11h1a3 3 0 0 1 0 6h-1" /> <path d="M9 12v6" /> <path d="M13 12v6" /> <path d="M14 7.5c-1 0-1.44.5-3 .5s-2-.5-3-.5-1.72.5-2.5.5a2.5 2.5 0 0 1 0-5c.78 0 1.57.5 2.5.5S9.44 2 11 2s2 1.5 3 1.5 1.72-.5 2.5-.5a2.5 2.5 0 0 1 0 5c-.78 0-1.5-.5-2.5-.5" /> <path d="M5 8v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V8" /></symbol>
+<symbol id="wine" viewBox="0 0 24 24"><path d="M8 22h8" /> <path d="M7 10h10" /> <path d="M12 15v7" /> <path d="M12 15a5 5 0 0 0 5-5c0-2-.5-4-2-8H9c-1.5 4-2 6-2 8a5 5 0 0 0 5 5" /></symbol>
+<symbol id="apple" viewBox="0 0 24 24"><path d="M12 6.528V3a1 1 0 0 1 1-1" /> <path d="M18.237 21A15 15 0 0 0 22 11a6 6 0 0 0-10-4.472A6 6 0 0 0 2 11a15.1 15.1 0 0 0 3.763 10 3 3 0 0 0 3.648.648 5.5 5.5 0 0 1 5.178 0A3 3 0 0 0 18.237 21" /></symbol>
+<symbol id="banana" viewBox="0 0 24 24"><path d="M4 13c3.5-2 8-2 10 2a5.5 5.5 0 0 1 8 5" /> <path d="M5.15 17.89c5.52-1.52 8.65-6.89 7-12C11.55 4 11.5 2 13 2c3.22 0 5 5.5 5 8 0 6.5-4.2 12-10.49 12C5.11 22 2 22 2 20c0-1.5 1.14-1.55 3.15-2.11" /></symbol>
+<symbol id="cherry" viewBox="0 0 24 24"><path d="M2 17a5 5 0 0 0 10 0c0-2.76-2.5-5-5-3-2.5-2-5 .24-5 3" /> <path d="M12 17a5 5 0 0 0 10 0c0-2.76-2.5-5-5-3-2.5-2-5 .24-5 3" /> <path d="M7 14c3.22-2.91 4.29-8.75 5-12 1.66 2.38 4.94 9 5 12" /> <path d="M22 9c-4.29 0-7.14-2.33-10-7 5.71 0 10 4.67 10 7" /></symbol>
+<symbol id="citrus" viewBox="0 0 24 24"><path d="M21.66 17.67a1.08 1.08 0 0 1-.04 1.6A12 12 0 0 1 4.73 2.38a1.1 1.1 0 0 1 1.61-.04z" /> <path d="M19.65 15.66A8 8 0 0 1 8.35 4.34" /> <path d="m14 10-5.5 5.5" /> <path d="M14 17.85V10H6.15" /></symbol>
+<symbol id="grape" viewBox="0 0 24 24"><path d="M22 5V2l-5.89 5.89" /> <circle cx="16.6" cy="15.89" r="3" /> <circle cx="8.11" cy="7.4" r="3" /> <circle cx="12.35" cy="11.65" r="3" /> <circle cx="13.91" cy="5.85" r="3" /> <circle cx="18.15" cy="10.09" r="3" /> <circle cx="6.56" cy="13.2" r="3" /> <circle cx="10.8" cy="17.44" r="3" /> <circle cx="5" cy="19" r="3" /></symbol>
+<symbol id="carrot" viewBox="0 0 24 24"><path d="M15 16a1 1 0 0 0-7-7q-4 4-5.987 12.385a.5.5 0 0 0 .602.602Q11 20 15 16l-3-3" /> <path d="M15 9q4 4 7 0-3-4-7 0 4-4 0-7-4 3 0 7" /> <path d="m8 15-2.58-2.58" /></symbol>
+<symbol id="salad" viewBox="0 0 24 24"><path d="M19.496 12a2.5 2.5 0 0 0 .399-2.214A2 2 0 0 0 20.32 6.5 2 2 0 0 0 19 3a2 2 0 0 0-1.5.68 2 2 0 0 0-3.287.424 2.5 2.5 0 0 0-3.189 2.06A3 3 0 0 0 12 12l4-4" /> <path d="M4 12a1 1 0 0 0-.99 1.133A9 9 0 0 0 12 21a9 9 0 0 0 8.99-7.867A1 1 0 0 0 20 12z" /> <path d="M7 21h10" /> <path d="M9.85 6.907A3.5 3.5 0 0 0 5.05 12" /></symbol>
+<symbol id="soup" viewBox="0 0 24 24"><path d="M11.248 3c.273.1.808.53.747 1.36-.05.83-.938 1.2-.989 2.02-.06.78.333 1.24.727 1.62" /> <path d="M16.252 3c.268.1.794.53.745 1.36-.06.83-.923 1.2-.993 2.02-.05.78.338 1.24.725 1.62" /> <path d="M19.5 12 22 6" /> <path d="M4 12a1 1 0 0 0-.99 1.133A9 9 0 0 0 12 21a9 9 0 0 0 8.99-7.867A1 1 0 0 0 20 12z" /> <path d="M6.252 3c.268.1.794.53.745 1.36-.06.83-.923 1.2-.993 2.02-.05.78.338 1.24.735 1.62" /> <path d="M7 21h10" /></symbol>
+<symbol id="egg" viewBox="0 0 24 24"><path d="M12 2C8 2 4 8 4 14a8 8 0 0 0 16 0c0-6-4-12-8-12" /></symbol>
+<symbol id="fish" viewBox="0 0 24 24"><path d="M6.5 12c.94-3.46 4.94-6 8.5-6s6.06 2.54 7 6c-.94 3.47-3.44 6-7 6s-7.56-2.53-8.5-6" /> <path d="M18 12v.5" /> <path d="M16 17.93a9.77 9.77 0 0 1 0-11.86" /> <path d="M7 10.67C7 8 5.58 5.97 2.73 5.5c-1 1.5-1 5 .23 6.5-1.24 1.5-1.24 5-.23 6.5C5.58 18.03 7 16 7 13.33" /> <path d="M10.46 7.26C10.2 5.88 9.17 4.24 8 3h5.8a2 2 0 0 1 1.98 1.67l.23 1.4" /> <path d="m16.01 17.93-.23 1.4A2 2 0 0 1 13.8 21H9.5a5.96 5.96 0 0 0 1.49-3.98" /></symbol>
+<symbol id="beef" viewBox="0 0 24 24"><path d="M16.4 13.7A6.5 6.5 0 1 0 6.28 6.6c-1.1 3.13-.78 3.9-3.18 6.08A3 3 0 0 0 5 18c4 0 8.4-1.8 11.4-4.3" /> <path d="m18.5 6 1.754 3.5a6.48 6.48 0 0 1-1.854 8.2C15.4 20.2 11 22 7 22a3 3 0 0 1-2.68-1.66L2.4 16.5" /> <circle cx="12.5" cy="8.5" r="2.5" /></symbol>
+<symbol id="wheat" viewBox="0 0 24 24"><path d="M2 22 16 8" /> <path d="M3.47 12.53 5 11l1.53 1.53a3.5 3.5 0 0 1 0 4.94L5 19l-1.53-1.53a3.5 3.5 0 0 1 0-4.94" /> <path d="M7.47 8.53 9 7l1.53 1.53a3.5 3.5 0 0 1 0 4.94L9 15l-1.53-1.53a3.5 3.5 0 0 1 0-4.94" /> <path d="M11.47 4.53 13 3l1.53 1.53a3.5 3.5 0 0 1 0 4.94L13 11l-1.53-1.53a3.5 3.5 0 0 1 0-4.94" /> <path d="M20 2h2v2a4 4 0 0 1-4 4h-2V6a4 4 0 0 1 4-4" /> <path d="M11.47 17.47 13 19l-1.53 1.53a3.5 3.5 0 0 1-4.94 0L5 19l1.53-1.53a3.5 3.5 0 0 1 4.94 0" /> <path d="M15.47 13.47 17 15l-1.53 1.53a3.5 3.5 0 0 1-4.94 0L9 15l1.53-1.53a3.5 3.5 0 0 1 4.94 0" /> <path d="M19.47 9.47 21 11l-1.53 1.53a3.5 3.5 0 0 1-4.94 0L13 11l1.53-1.53a3.5 3.5 0 0 1 4.94 0" /></symbol>
+<symbol id="croissant" viewBox="0 0 24 24"><path d="M10.2 18H4.774a1.5 1.5 0 0 1-1.352-.97 11 11 0 0 1 .132-6.487" /> <path d="M18 10.2V4.774a1.5 1.5 0 0 0-.97-1.352 11 11 0 0 0-6.486.132" /> <path d="M18 5a4 3 0 0 1 4 3 2 2 0 0 1-2 2 10 10 0 0 0-5.139 1.42" /> <path d="M5 18a3 4 0 0 0 3 4 2 2 0 0 0 2-2 10 10 0 0 1 1.42-5.14" /> <path d="M8.709 2.554a10 10 0 0 0-6.155 6.155 1.5 1.5 0 0 0 .676 1.626l9.807 5.42a2 2 0 0 0 2.718-2.718l-5.42-9.807a1.5 1.5 0 0 0-1.626-.676" /></symbol>
+<symbol id="sandwich" viewBox="0 0 24 24"><path d="m2.37 11.223 8.372-6.777a2 2 0 0 1 2.516 0l8.371 6.777" /> <path d="M21 15a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1h-5.25" /> <path d="M3 15a1 1 0 0 0-1 1v2a1 1 0 0 0 1 1h9" /> <path d="m6.67 15 6.13 4.6a2 2 0 0 0 2.8-.4l3.15-4.2" /> <rect width="20" height="4" x="2" y="11" rx="1" /></symbol>
+<symbol id="pizza" viewBox="0 0 24 24"><path d="m12 14-1 1" /> <path d="m13.75 18.25-1.25 1.42" /> <path d="M17.775 5.654a15.68 15.68 0 0 0-12.121 12.12" /> <path d="M18.8 9.3a1 1 0 0 0 2.1 7.7" /> <path d="M21.964 20.732a1 1 0 0 1-1.232 1.232l-18-5a1 1 0 0 1-.695-1.232A19.68 19.68 0 0 1 15.732 2.037a1 1 0 0 1 1.232.695z" /></symbol>
+<symbol id="cookie" viewBox="0 0 24 24"><path d="M11 17h.01" /> <path d="M11.496 2c.324-.016.558.292.529.615a4 4 0 0 0 4.235 4.368.713.713 0 0 1 .758.757 4 4 0 0 0 4.366 4.237c.323-.03.63.204.614.527a10 10 0 0 1-2.915 6.566A1 1 0 1 1 4.93 4.918 10 10 0 0 1 11.496 2" /> <path d="M12 12h.01" /> <path d="M16 16h.01" /> <path d="M16 3h.01" /> <path d="M21 4h.01" /> <path d="M21 8h.01" /> <path d="M7 14h.01" /> <path d="M9 8h.01" /></symbol>
+<symbol id="ice-cream-cone" viewBox="0 0 24 24"><path d="m7 11 4.08 10.35a1 1 0 0 0 1.84 0L17 11" /> <path d="M17 7A5 5 0 0 0 7 7" /> <path d="M17 7a2 2 0 0 1 0 4H7a2 2 0 0 1 0-4" /></symbol>
+<symbol id="utensils" viewBox="0 0 24 24"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2" /> <path d="M7 2v20" /> <path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2zm0 0v7" /></symbol>
+<symbol id="chef-hat" viewBox="0 0 24 24"><path d="M10 11v5" /> <path d="M14 11v5" /> <path d="M6 12.65c0-.457-.316-.844-.727-1.041A4 4 0 0 1 7.52 4.034a1.53 1.53 0 0 0 1.367-.547 4 4 0 0 1 6.225 0 1.53 1.53 0 0 0 1.367.547 4 4 0 0 1 2.248 7.575c-.411.197-.727.584-.727 1.04V19a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2z" /> <path d="M6 16h12" /></symbol>
+<symbol id="moon" viewBox="0 0 24 24"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401" /></symbol>
+<symbol id="bed" viewBox="0 0 24 24"><path d="M2 4v16" /> <path d="M2 8h18a2 2 0 0 1 2 2v10" /> <path d="M2 17h20" /> <path d="M6 8v9" /></symbol>
+<symbol id="alarm-clock" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8" /> <path d="M12 9v4l2 2" /> <path d="M5 3 2 6" /> <path d="m22 6-3-3" /> <path d="M6.38 18.7 4 21" /> <path d="M17.64 18.67 20 21" /></symbol>
+<symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" /> <path d="M12 2v2" /> <path d="M12 20v2" /> <path d="m4.93 4.93 1.41 1.41" /> <path d="m17.66 17.66 1.41 1.41" /> <path d="M2 12h2" /> <path d="M20 12h2" /> <path d="m6.34 17.66-1.41 1.41" /> <path d="m19.07 4.93-1.41 1.41" /></symbol>
+<symbol id="sunrise" viewBox="0 0 24 24"><path d="M12 3v6" /> <path d="M16 17a4 4 0 0 0-8 0" /> <path d="m19.07 9.93-1.41 1.41" /> <path d="M2 17h2" /> <path d="M20 17h2" /> <path d="M22 21H2" /> <path d="m4.93 9.93 1.41 1.41" /> <path d="m9 6 3-3 3 3" /></symbol>
+<symbol id="sunset" viewBox="0 0 24 24"><path d="M12 9V3" /> <path d="m15 6-3 3-3-3" /> <path d="M16 17a4 4 0 0 0-8 0" /> <path d="m19.07 9.93-1.41 1.41" /> <path d="M2 17h2" /> <path d="M20 17h2" /> <path d="M22 21H2" /> <path d="m4.93 9.93 1.41 1.41" /></symbol>
+<symbol id="smile" viewBox="0 0 24 24"><path d="M15 10V9" /> <path d="M16.472 15a6 6 0 0 1-8.943 0" /> <path d="M9 10V9" /> <circle cx="12" cy="12" r="10" /></symbol>
+<symbol id="laugh" viewBox="0 0 24 24"><path d="M15 10V9" /> <path d="M7.084 14.302a5.12 5.12 0 0 0 9.833 0 .24.24 0 0 0-.235-.302H7.32a.24.24 0 0 0-.235.302" /> <path d="M9 10V9" /> <circle cx="12" cy="12" r="10" /></symbol>
+<symbol id="star" viewBox="0 0 24 24"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z" /></symbol>
+<symbol id="sparkles" viewBox="0 0 24 24"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z" /> <path d="M20 2v4" /> <path d="M22 4h-4" /> <circle cx="4" cy="20" r="2" /></symbol>
+<symbol id="flower" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" /> <path d="M12 16.5A4.5 4.5 0 1 1 7.5 12 4.5 4.5 0 1 1 12 7.5a4.5 4.5 0 1 1 4.5 4.5 4.5 4.5 0 1 1-4.5 4.5" /> <path d="M12 7.5V9" /> <path d="M7.5 12H9" /> <path d="M16.5 12H15" /> <path d="M12 16.5V15" /> <path d="m8 8 1.88 1.88" /> <path d="M14.12 9.88 16 8" /> <path d="m8 16 1.88-1.88" /> <path d="M14.12 14.12 16 16" /></symbol>
+<symbol id="flower-2" viewBox="0 0 24 24"><path d="M12 5a3 3 0 1 1 3 3m-3-3a3 3 0 1 0-3 3m3-3v1M9 8a3 3 0 1 0 3 3M9 8h1m5 0a3 3 0 1 1-3 3m3-3h-1m-2 3v-1" /> <circle cx="12" cy="8" r="2" /> <path d="M12 10v12" /> <path d="M12 22c4.2 0 7-1.667 7-5-4.2 0-7 1.667-7 5" /> <path d="M12 22c-4.2 0-7-1.667-7-5 4.2 0 7 1.667 7 5" /></symbol>
+<symbol id="brain" viewBox="0 0 24 24"><path d="M12 18V5" /> <path d="M15 13a4.17 4.17 0 0 1-3-4 4.17 4.17 0 0 1-3 4" /> <path d="M17.707 6.294A3 3 0 1 0 12 5a3 3 0 1 0-5.707 1.294" /> <path d="M17.996 5.125a4 4 0 0 1 2.526 5.77" /> <path d="M18 18a4 4 0 0 0 2-7.465" /> <path d="M19.967 17.482a4 4 0 1 1-7.967.517 4 4 0 1 1-7.967-.517" /> <path d="M6 18a4 4 0 0 1-2-7.465" /> <path d="M6.004 5.125a4 4 0 0 0-2.526 5.77" /></symbol>
+<symbol id="armchair" viewBox="0 0 24 24"><path d="M19 9V6a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v3" /> <path d="M3 16a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-5a2 2 0 0 0-4 0v1.5a.5.5 0 0 1-.5.5h-9a.5.5 0 0 1-.5-.5V11a2 2 0 0 0-4 0z" /> <path d="M5 18v2" /> <path d="M19 18v2" /></symbol>
+<symbol id="hand-heart" viewBox="0 0 24 24"><path d="M11 14h2a2 2 0 0 0 0-4h-3c-.6 0-1.1.2-1.4.6L3 16" /> <path d="m14.45 13.39 5.05-4.694C20.196 8 21 6.85 21 5.75a2.75 2.75 0 0 0-4.797-1.837.276.276 0 0 1-.406 0A2.75 2.75 0 0 0 11 5.75c0 1.2.802 2.248 1.5 2.946L16 11.95" /> <path d="m2 15 6 6" /> <path d="m7 20 1.6-1.4c.3-.4.8-.6 1.4-.6h4c1.1 0 2.1-.4 2.8-1.2l4.6-4.4a1 1 0 0 0-2.75-2.91" /></symbol>
+<symbol id="church" viewBox="0 0 24 24"><path d="M10 9h4" /> <path d="M12 7v5" /> <path d="M14 21v-3a2 2 0 0 0-4 0v3" /> <path d="m18 9 3.52 2.147a1 1 0 0 1 .48.854V19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6.999a1 1 0 0 1 .48-.854L6 9" /> <path d="M6 21V7a1 1 0 0 1 .376-.782l5-3.999a1 1 0 0 1 1.249.001l5 4A1 1 0 0 1 18 7v14" /></symbol>
+<symbol id="book-open" viewBox="0 0 24 24"><path d="M12 5v16" /> <path d="M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z" /></symbol>
+<symbol id="library" viewBox="0 0 24 24"><path d="m16 6 4 14" /> <path d="M12 6v14" /> <path d="M8 8v12" /> <path d="M4 4v16" /></symbol>
+<symbol id="notebook-pen" viewBox="0 0 24 24"><path d="M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4" /> <path d="M2 6h4" /> <path d="M2 10h4" /> <path d="M2 14h4" /> <path d="M2 18h4" /> <path d="M21.378 5.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z" /></symbol>
+<symbol id="pencil" viewBox="0 0 24 24"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" /> <path d="m15 5 4 4" /></symbol>
+<symbol id="graduation-cap" viewBox="0 0 24 24"><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z" /> <path d="M22 10v6" /> <path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5" /></symbol>
+<symbol id="languages" viewBox="0 0 24 24"><path d="m5 8 6 6" /> <path d="m4 14 6-6 2-3" /> <path d="M2 5h12" /> <path d="M7 2h1" /> <path d="m22 22-5-10-5 10" /> <path d="M14 18h6" /></symbol>
+<symbol id="lightbulb" viewBox="0 0 24 24"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5" /> <path d="M9 18h6" /> <path d="M10 22h4" /></symbol>
+<symbol id="calculator" viewBox="0 0 24 24"><rect width="16" height="20" x="4" y="2" rx="2" /> <line x1="8" x2="16" y1="6" y2="6" /> <line x1="16" x2="16" y1="14" y2="18" /> <path d="M16 10h.01" /> <path d="M12 10h.01" /> <path d="M8 10h.01" /> <path d="M12 14h.01" /> <path d="M8 14h.01" /> <path d="M12 18h.01" /> <path d="M8 18h.01" /></symbol>
+<symbol id="code" viewBox="0 0 24 24"><path d="m16 18 6-6-6-6" /> <path d="m8 6-6 6 6 6" /></symbol>
+<symbol id="laptop" viewBox="0 0 24 24"><path d="M18 5a2 2 0 0 1 2 2v8.526a2 2 0 0 0 .212.897l1.068 2.127a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45l1.068-2.127A2 2 0 0 0 4 15.526V7a2 2 0 0 1 2-2z" /> <path d="M20.054 15.987H3.946" /></symbol>
+<symbol id="briefcase" viewBox="0 0 24 24"><path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" /> <rect width="20" height="14" x="2" y="6" rx="2" /></symbol>
+<symbol id="presentation" viewBox="0 0 24 24"><path d="M2 3h20" /> <path d="M21 3v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V3" /> <path d="m7 21 5-5 5 5" /></symbol>
+<symbol id="chart-line" viewBox="0 0 24 24"><path d="M3 3v16a2 2 0 0 0 2 2h16" /> <path d="m19 9-5 5-4-4-3 3" /></symbol>
+<symbol id="mail" viewBox="0 0 24 24"><path d="m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7" /> <rect x="2" y="4" width="20" height="16" rx="2" /></symbol>
+<symbol id="list-checks" viewBox="0 0 24 24"><path d="M13 5h8" /> <path d="M13 12h8" /> <path d="M13 19h8" /> <path d="m3 17 2 2 4-4" /> <path d="m3 7 2 2 4-4" /></symbol>
+<symbol id="calendar-check" viewBox="0 0 24 24"><path d="M8 2v3" /> <path d="M16 2v3" /> <rect x="3" y="3" width="18" height="18" rx="2" /> <path d="M3 9h18" /> <path d="m9 15 2 2 4-4" /></symbol>
+<symbol id="microscope" viewBox="0 0 24 24"><path d="M6 18h8" /> <path d="M3 22h18" /> <path d="M14 22a7 7 0 1 0 0-14h-1" /> <path d="M9 14h2" /> <path d="M9 12a2 2 0 0 1-2-2V6h6v4a2 2 0 0 1-2 2Z" /> <path d="M12 6V3a1 1 0 0 0-1-1H9a1 1 0 0 0-1 1v3" /></symbol>
+<symbol id="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /> <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" /> <path d="M2 12h20" /></symbol>
+<symbol id="newspaper" viewBox="0 0 24 24"><path d="M15 18h-5" /> <path d="M18 14h-8" /> <path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-4 0v-9a2 2 0 0 1 2-2h2" /> <rect width="8" height="4" x="10" y="6" rx="1" /></symbol>
+<symbol id="house" viewBox="0 0 24 24"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" /> <path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></symbol>
+<symbol id="brush-cleaning" viewBox="0 0 24 24"><path d="m16 22-1-4" /> <path d="M19 14a1 1 0 0 0 1-1v-1a2 2 0 0 0-2-2h-3a1 1 0 0 1-1-1V4a2 2 0 0 0-4 0v5a1 1 0 0 1-1 1H6a2 2 0 0 0-2 2v1a1 1 0 0 0 1 1" /> <path d="M19 14H5l-1.973 6.767A1 1 0 0 0 4 22h16a1 1 0 0 0 .973-1.233z" /> <path d="m8 22 1-4" /></symbol>
+<symbol id="washing-machine" viewBox="0 0 24 24"><path d="M3 6h3" /> <path d="M17 6h.01" /> <rect width="18" height="20" x="3" y="2" rx="2" /> <circle cx="12" cy="13" r="5" /> <path d="M12 18a2.5 2.5 0 0 0 0-5 2.5 2.5 0 0 1 0-5" /></symbol>
+<symbol id="shirt" viewBox="0 0 24 24"><path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23" /></symbol>
+<symbol id="trash-2" viewBox="0 0 24 24"><path d="M10 11v6" /> <path d="M14 11v6" /> <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" /> <path d="M3 6h18" /> <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></symbol>
+<symbol id="recycle" viewBox="0 0 24 24"><path d="M7 19H4.815a1.83 1.83 0 0 1-1.57-.881 1.79 1.79 0 0 1-.004-1.784L7.196 9.5" /> <path d="M11 19h8.203a1.83 1.83 0 0 0 1.556-.89 1.78 1.78 0 0 0 0-1.775l-1.226-2.12" /> <path d="m14 16-3 3 3 3" /> <path d="M8.293 13.596 7.196 9.5 3.1 10.598" /> <path d="m9.344 5.811 1.093-1.892A1.83 1.83 0 0 1 11.985 3a1.78 1.78 0 0 1 1.546.888l3.943 6.843" /> <path d="m13.378 9.633 4.096 1.098 1.097-4.096" /></symbol>
+<symbol id="sprout" viewBox="0 0 24 24"><path d="M14 9.536V7a4 4 0 0 1 4-4h1.5a.5.5 0 0 1 .5.5V5a4 4 0 0 1-4 4 4 4 0 0 0-4 4c0 2 1 3 1 5a5 5 0 0 1-1 3" /> <path d="M4 9a5 5 0 0 1 8 4 5 5 0 0 1-8-4" /> <path d="M5 21h14" /></symbol>
+<symbol id="leaf" viewBox="0 0 24 24"><path d="M11 20a10 10 0 0 0 10-10 25.9 25.9 0 0 0-1.04-7.281 1 1 0 0 0-1.755-.325C15.833 5.5 13 5.5 9.8 6.1A7 7 0 0 0 11 20" /> <path d="M2 21a5 5 0 0 1 2.911-4.544C7.613 15.212 8.351 15.24 11 13" /></symbol>
+<symbol id="tree-pine" viewBox="0 0 24 24"><path d="m17 14 3 3.3a1 1 0 0 1-.7 1.7H4.7a1 1 0 0 1-.7-1.7L7 14h-.3a1 1 0 0 1-.7-1.7L9 9h-.2A1 1 0 0 1 8 7.3L12 3l4 4.3a1 1 0 0 1-.8 1.7H15l3 3.3a1 1 0 0 1-.7 1.7z" /> <path d="M12 22v-3" /></symbol>
+<symbol id="shovel" viewBox="0 0 24 24"><path d="M21.56 4.56a1.5 1.5 0 0 1 0 2.122l-.47.47a3 3 0 0 1-4.212-.03 3 3 0 0 1 0-4.243l.44-.44a1.5 1.5 0 0 1 2.121 0z" /> <path d="M3 22a1 1 0 0 1-1-1v-3.586a1 1 0 0 1 .293-.707l3.355-3.355a1.205 1.205 0 0 1 1.704 0l3.296 3.296a1.205 1.205 0 0 1 0 1.704l-3.355 3.355a1 1 0 0 1-.707.293z" /> <path d="m9 15 7.879-7.878" /></symbol>
+<symbol id="hammer" viewBox="0 0 24 24"><path d="m15 12-9.373 9.373a1 1 0 0 1-3.001-3L12 9" /> <path d="m18 15 4-4" /> <path d="m21.5 11.5-1.914-1.914A2 2 0 0 1 19 8.172v-.344a2 2 0 0 0-.586-1.414l-1.657-1.657A6 6 0 0 0 12.516 3H9l1.243 1.243A6 6 0 0 1 12 8.485V10l2 2h1.172a2 2 0 0 1 1.414.586L18.5 14.5" /></symbol>
+<symbol id="wrench" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z" /></symbol>
+<symbol id="paint-roller" viewBox="0 0 24 24"><rect width="16" height="6" x="2" y="2" rx="2" /> <path d="M10 16v-2a2 2 0 0 1 2-2h8a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2" /> <rect width="4" height="6" x="8" y="16" rx="1" /></symbol>
+<symbol id="plug" viewBox="0 0 24 24"><path d="M12 22v-5" /> <path d="M15 8V2" /> <path d="M17 8a1 1 0 0 1 1 1v4a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1z" /> <path d="M9 8V2" /></symbol>
+<symbol id="car" viewBox="0 0 24 24"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2" /> <circle cx="7" cy="17" r="2" /> <path d="M9 17h6" /> <circle cx="17" cy="17" r="2" /></symbol>
+<symbol id="fuel" viewBox="0 0 24 24"><path d="M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 4 0v-6.998a2 2 0 0 0-.59-1.42L18 5" /> <path d="M14 21V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v16" /> <path d="M2 21h13" /> <path d="M3 9h11" /></symbol>
+<symbol id="shopping-cart" viewBox="0 0 24 24"><path d="m2.05 2.05 1.099-.028a1 1 0 0 1 1.008.815l2.69 14.347A1 1 0 0 0 7.83 18H18" /> <path d="M4.563 5h16.435a1 1 0 0 1 .981 1.204l-1.026 6.226A2 2 0 0 1 18.962 14H6.25" /> <circle cx="18" cy="20" r="2" /> <circle cx="8" cy="20" r="2" /></symbol>
+<symbol id="key" viewBox="0 0 24 24"><path d="m2 21 9.6-9.6" /> <path d="m7.5 15.5 2.3 2.3a1 1 0 0 1 0 1.4l-2.1 2.1a1 1 0 0 1-1.4 0L4 19" /> <circle cx="15.5" cy="7.5" r="5.5" /></symbol>
+<symbol id="users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /> <path d="M16 3.128a4 4 0 0 1 0 7.744" /> <path d="M22 21v-2a4 4 0 0 0-3-3.87" /> <circle cx="9" cy="7" r="4" /></symbol>
+<symbol id="baby" viewBox="0 0 24 24"><path d="M10 16c.5.3 1.2.5 2 .5s1.5-.2 2-.5" /> <path d="M15 12h.01" /> <path d="M19.38 6.813A9 9 0 0 1 20.8 10.2a2 2 0 0 1 0 3.6 9 9 0 0 1-17.6 0 2 2 0 0 1 0-3.6A9 9 0 0 1 12 3c2 0 3.5 1.1 3.5 2.5s-.9 2.5-2 2.5c-.8 0-1.5-.4-1.5-1" /> <path d="M9 12h.01" /></symbol>
+<symbol id="dog" viewBox="0 0 24 24"><path d="M11.25 16.25h1.5L12 17z" /> <path d="M16 14v.5" /> <path d="M4.42 11.247A13.2 13.2 0 0 0 4 14.556C4 18.728 7.582 21 12 21s8-2.272 8-6.444a11.7 11.7 0 0 0-.493-3.309" /> <path d="M8 14v.5" /> <path d="M8.5 8.5c-.384 1.05-1.083 2.028-2.344 2.5-1.931.722-3.576-.297-3.656-1-.113-.994 1.177-6.53 4-7 1.923-.321 3.651.845 3.651 2.235A7.5 7.5 0 0 1 14 5.277c0-1.39 1.844-2.598 3.767-2.277 2.823.47 4.113 6.006 4 7-.08.703-1.725 1.722-3.656 1-1.261-.472-1.855-1.45-2.239-2.5" /></symbol>
+<symbol id="cat" viewBox="0 0 24 24"><path d="M12 5c.67 0 1.35.09 2 .26 1.78-2 5.03-2.84 6.42-2.26 1.4.58-.42 7-.42 7 .57 1.07 1 2.24 1 3.44C21 17.9 16.97 21 12 21s-9-3-9-7.56c0-1.25.5-2.4 1-3.44 0 0-1.89-6.42-.5-7s4.72.23 6.5 2.23A9 9 0 0 1 12 5" /> <path d="M8 14v.5" /> <path d="M16 14v.5" /> <path d="M11.25 16.25h1.5L12 17z" /></symbol>
+<symbol id="bird" viewBox="0 0 24 24"><path d="M16 7h.01" /> <path d="M3.4 18H12a8 8 0 0 0 8-8V7a4 4 0 0 0-7.28-2.3L2 20" /> <path d="m20 7 2 .5-2 .5" /> <path d="M10 18v3" /> <path d="M14 17.75V21" /> <path d="M7 18a6 6 0 0 0 3.84-10.61" /></symbol>
+<symbol id="paw-print" viewBox="0 0 24 24"><circle cx="11" cy="4" r="2" /> <circle cx="18" cy="8" r="2" /> <circle cx="20" cy="16" r="2" /> <path d="M9 10a5 5 0 0 1 5 5v3.5a3.5 3.5 0 0 1-6.84 1.045q-.64-2.065-2.7-2.705A3.5 3.5 0 0 1 5.5 10Z" /></symbol>
+<symbol id="phone" viewBox="0 0 24 24"><path d="M13.832 16.568a1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 6.392 6.384" /></symbol>
+<symbol id="message-circle" viewBox="0 0 24 24"><path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719" /></symbol>
+<symbol id="gift" viewBox="0 0 24 24"><path d="M12 7v14" /> <path d="M20 11v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8" /> <path d="M7.5 7a1 1 0 0 1 0-5A4.8 8 0 0 1 12 7a4.8 8 0 0 1 4.5-5 1 1 0 0 1 0 5" /> <rect x="3" y="7" width="18" height="4" rx="1" /></symbol>
+<symbol id="cake" viewBox="0 0 24 24"><path d="M20 21v-8a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8" /> <path d="M4 16s.5-1 2-1 2.5 2 4 2 2.5-2 4-2 2.5 2 4 2 2-1 2-1" /> <path d="M2 21h20" /> <path d="M7 8v3" /> <path d="M12 8v3" /> <path d="M17 8v3" /> <path d="M7 4h.01" /> <path d="M12 4h.01" /> <path d="M17 4h.01" /></symbol>
+<symbol id="handshake" viewBox="0 0 24 24"><path d="m11 17 2 2a1 1 0 1 0 3-3" /> <path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4" /> <path d="m21 3 1 11h-2" /> <path d="M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3" /> <path d="M3 4h8" /></symbol>
+<symbol id="music" viewBox="0 0 24 24"><path d="M21 16V3a1 1 0 0 0-1.28-.96l-10 2.917a1 1 0 0 0-.72.96V19" /> <circle cx="18" cy="16" r="3" /> <circle cx="6" cy="19" r="3" /></symbol>
+<symbol id="guitar" viewBox="0 0 24 24"><path d="m11.9 12.1 4.514-4.514" /> <path d="M20.1 2.3a1 1 0 0 0-1.4 0l-1.114 1.114A2 2 0 0 0 17 4.828v1.344a2 2 0 0 1-.586 1.414A2 2 0 0 1 17.828 7h1.344a2 2 0 0 0 1.414-.586L21.7 5.3a1 1 0 0 0 0-1.4z" /> <path d="m6 16 2 2" /> <path d="M8.23 9.85A3 3 0 0 1 11 8a5 5 0 0 1 5 5 3 3 0 0 1-1.85 2.77l-.92.38A2 2 0 0 0 12 18a4 4 0 0 1-4 4 6 6 0 0 1-6-6 4 4 0 0 1 4-4 2 2 0 0 0 1.85-1.23z" /></symbol>
+<symbol id="piano" viewBox="0 0 24 24"><path d="M10 13v4" /> <path d="M14 13v4" /> <path d="M18 13v4" /> <path d="M2 13h20" /> <path d="M22 11.5A3.5 3.5 0 0 0 18.5 8a3.52 3.52 0 0 1-3.173-2A7 7 0 0 0 2 9v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2z" /> <path d="M6 13v4" /></symbol>
+<symbol id="drum" viewBox="0 0 24 24"><path d="m2 2 8 8" /> <path d="m22 2-8 8" /> <ellipse cx="12" cy="9" rx="10" ry="5" /> <path d="M7 13.4v7.9" /> <path d="M12 14v8" /> <path d="M17 13.4v7.9" /> <path d="M2 9v8a10 5 0 0 0 20 0V9" /></symbol>
+<symbol id="mic" viewBox="0 0 24 24"><path d="M12 19v3" /> <path d="M19 10v2a7 7 0 0 1-14 0v-2" /> <rect x="9" y="2" width="6" height="13" rx="3" /></symbol>
+<symbol id="headphones" viewBox="0 0 24 24"><path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3" /></symbol>
+<symbol id="palette" viewBox="0 0 24 24"><path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z" /> <circle cx="13.5" cy="6.5" r=".5" fill="currentColor" /> <circle cx="17.5" cy="10.5" r=".5" fill="currentColor" /> <circle cx="6.5" cy="12.5" r=".5" fill="currentColor" /> <circle cx="8.5" cy="7.5" r=".5" fill="currentColor" /></symbol>
+<symbol id="camera" viewBox="0 0 24 24"><path d="M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z" /> <circle cx="12" cy="13" r="3" /></symbol>
+<symbol id="scissors" viewBox="0 0 24 24"><circle cx="6" cy="6" r="3" /> <path d="M8.12 8.12 12 12" /> <path d="M20 4 8.12 15.88" /> <circle cx="6" cy="18" r="3" /> <path d="M14.8 14.8 20 20" /></symbol>
+<symbol id="gamepad-2" viewBox="0 0 24 24"><line x1="6" x2="10" y1="11" y2="11" /> <line x1="8" x2="8" y1="9" y2="13" /> <line x1="15" x2="15.01" y1="12" y2="12" /> <line x1="18" x2="18.01" y1="10" y2="10" /> <path d="M17.32 5H6.68a4 4 0 0 0-3.978 3.59l-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258q-.01-.075-.017-.151A4 4 0 0 0 17.32 5" /></symbol>
+<symbol id="dices" viewBox="0 0 24 24"><rect width="12" height="12" x="2" y="10" rx="2" ry="2" /> <path d="m17.92 14 3.5-3.5a2.24 2.24 0 0 0 0-3l-5-4.92a2.24 2.24 0 0 0-3 0L10 6" /> <path d="M6 18h.01" /> <path d="M10 14h.01" /> <path d="M15 6h.01" /> <path d="M18 9h.01" /></symbol>
+<symbol id="puzzle" viewBox="0 0 24 24"><path d="M15.39 4.39a1 1 0 0 0 1.68-.474 2.5 2.5 0 1 1 3.014 3.015 1 1 0 0 0-.474 1.68l1.683 1.682a2.414 2.414 0 0 1 0 3.414L19.61 15.39a1 1 0 0 1-1.68-.474 2.5 2.5 0 1 0-3.014 3.015 1 1 0 0 1 .474 1.68l-1.683 1.682a2.414 2.414 0 0 1-3.414 0L8.61 19.61a1 1 0 0 0-1.68.474 2.5 2.5 0 1 1-3.014-3.015 1 1 0 0 0 .474-1.68l-1.683-1.682a2.414 2.414 0 0 1 0-3.414L4.39 8.61a1 1 0 0 1 1.68.474 2.5 2.5 0 1 0 3.014-3.015 1 1 0 0 1-.474-1.68l1.683-1.682a2.414 2.414 0 0 1 3.414 0z" /></symbol>
+<symbol id="film" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2" /> <path d="M7 3v18" /> <path d="M3 7.5h4" /> <path d="M3 12h18" /> <path d="M3 16.5h4" /> <path d="M17 3v18" /> <path d="M17 7.5h4" /> <path d="M17 16.5h4" /></symbol>
+<symbol id="tent" viewBox="0 0 24 24"><path d="M3.5 21 14 3" /> <path d="M20.5 21 10 3" /> <path d="M15.5 21 12 15l-3.5 6" /> <path d="M2 21h20" /></symbol>
+<symbol id="plane" viewBox="0 0 24 24"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2" /></symbol>
+<symbol id="map" viewBox="0 0 24 24"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z" /> <path d="M15 5.764v15" /> <path d="M9 3.236v15" /></symbol>
+<symbol id="anchor" viewBox="0 0 24 24"><path d="M12 6v16" /> <path d="m19 13 2-1a9 9 0 0 1-18 0l2 1" /> <path d="M9 11h6" /> <circle cx="12" cy="4" r="2" /></symbol>
+<symbol id="rocket" viewBox="0 0 24 24"><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5" /> <path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09" /> <path d="M9 12a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.4 22.4 0 0 1-4 2z" /> <path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 .05 5 .05" /></symbol>
+<symbol id="piggy-bank" viewBox="0 0 24 24"><path d="M11 17h3v2a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1v-3a3.16 3.16 0 0 0 2-2h1a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1h-1a5 5 0 0 0-2-4V3a4 4 0 0 0-3.2 1.6l-.3.4H11a6 6 0 0 0-6 6v1a5 5 0 0 0 2 4v3a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1z" /> <path d="M16 10h.01" /> <path d="M2 8v1a2 2 0 0 0 2 2h1" /></symbol>
+<symbol id="wallet" viewBox="0 0 24 24"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1" /> <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4" /></symbol>
+<symbol id="coins" viewBox="0 0 24 24"><path d="M13.744 17.736a6 6 0 1 1-7.48-7.48" /> <path d="M15 6h1v4" /> <path d="m6.134 14.768.866-.5 2 3.464" /> <circle cx="16" cy="8" r="6" /></symbol>
+<symbol id="banknote" viewBox="0 0 24 24"><rect width="20" height="12" x="2" y="6" rx="2" /> <circle cx="12" cy="12" r="2" /> <path d="M6 12h.01M18 12h.01" /></symbol>
+<symbol id="phone-off" viewBox="0 0 24 24"><path d="M10.1 13.9a14 14 0 0 0 3.732 2.668 1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2 18 18 0 0 1-12.728-5.272" /> <path d="M22 2 2 22" /> <path d="M4.76 13.582A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 .244.473" /></symbol>
+<symbol id="monitor-off" viewBox="0 0 24 24"><path d="M12 17v4" /> <path d="M17 17H4a2 2 0 0 1-2-2V5a2 2 0 0 1 1.184-1.826" /> <path d="m2 2 20 20" /> <path d="M8 21h8" /> <path d="M8.656 3H20a2 2 0 0 1 2 2v10a2 2 0 0 1-.293 1.042" /></symbol>
+<symbol id="tv" viewBox="0 0 24 24"><path d="m17 2-5 5-5-5" /> <rect width="20" height="15" x="2" y="7" rx="2" /></symbol>
+<symbol id="ban" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /> <path d="M4.929 4.929 19.07 19.071" /></symbol>
+<symbol id="shield-check" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" /> <path d="m9 12 2 2 4-4" /></symbol>
+<symbol id="lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2" ry="2" /> <path d="M7 11V7a5 5 0 0 1 10 0v4" /></symbol>
+<symbol id="bell" viewBox="0 0 24 24"><path d="M10.268 21a2 2 0 0 0 3.464 0" /> <path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326" /></symbol>
+<symbol id="flag" viewBox="0 0 24 24"><path d="M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528" /></symbol>
+<symbol id="check-check" viewBox="0 0 24 24"><path d="M18 6 7 17l-5-5" /> <path d="m22 10-7.5 7.5L13 16" /></symbol>
+<symbol id="zap" viewBox="0 0 24 24"><path d="M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z" /></symbol>
+<symbol id="check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></symbol>
+<symbol id="plus" viewBox="0 0 24 24"><path d="M5 12h14" /> <path d="M12 5v14" /></symbol>
+<symbol id="circle-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /> <path d="m16 9-5.5 5.5L8 12" /></symbol>
+<symbol id="chart-column" viewBox="0 0 24 24"><path d="M3 3v16a2 2 0 0 0 2 2h16" /> <path d="M18 17V9" /> <path d="M13 17V5" /> <path d="M8 17v-3" /></symbol>
+<symbol id="calendar-days" viewBox="0 0 24 24"><path d="M8 2v3" /> <path d="M16 2v3" /> <rect x="3" y="3" width="18" height="18" rx="2" /> <path d="M3 9h18" /> <path d="M8 13h.01" /> <path d="M12 13h.01" /> <path d="M16 13h.01" /> <path d="M8 17h.01" /> <path d="M12 17h.01" /> <path d="M16 17h.01" /></symbol>
+<symbol id="chevron-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6" /></symbol>
+<symbol id="chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6" /></symbol>
+<symbol id="arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7" /> <path d="M19 12H5" /></symbol>
+<symbol id="arrow-up-down" viewBox="0 0 24 24"><path d="m21 16-4 4-4-4" /> <path d="M17 20V4" /> <path d="m3 8 4-4 4 4" /> <path d="M7 4v16" /></symbol>
+<symbol id="grip-horizontal" viewBox="0 0 24 24"><circle cx="12" cy="9" r="1" /> <circle cx="19" cy="9" r="1" /> <circle cx="5" cy="9" r="1" /> <circle cx="12" cy="15" r="1" /> <circle cx="19" cy="15" r="1" /> <circle cx="5" cy="15" r="1" /></symbol>
+<symbol id="x" viewBox="0 0 24 24"><path d="M18 6 6 18" /> <path d="m6 6 12 12" /></symbol>
+</svg>
+
+<main id="today">
+  <h1 id="ttl">Heute</h1>
+  <p class="sub" id="date"></p>
+  <div id="strip" role="group" aria-label="Tag wählen"></div>
+  <div id="body"></div>
+</main>
+
+<main id="all" hidden>
+  <h1>Übersicht</h1>
+  <p class="sub">Diese Woche</p>
+  <div id="list"></div>
+  <h2>Backup</h2>
+  <div class="box">
+    <p>Deine Einträge liegen nur auf diesem Gerät. Sichere sie ab und zu als Datei.</p>
+    <div class="btns">
+      <button class="btn main" id="exp">Sichern</button>
+      <button class="btn" id="imp">Wiederherstellen</button>
+      <input type="file" id="file" accept=".json,application/json" hidden>
+    </div>
+  </div>
+</main>
+
+<nav aria-label="Navigation">
+  <button id="nToday" aria-current="page"><svg class="i"><use href="#circle-check"/></svg>Heute</button>
+  <button id="add" aria-label="Neue Gewohnheit"><svg class="i"><use href="#plus"/></svg></button>
+  <button id="nAll"><svg class="i"><use href="#chart-column"/></svg>Übersicht</button>
+</nav>
+
+<dialog id="cal" aria-label="Kalender der Gewohnheit">
+  <div class="head"><button class="rnd" id="cClose" aria-label="Zurück"><svg class="i"><use href="#arrow-left"/></svg></button><button class="rnd" id="cEdit" aria-label="Bearbeiten"><svg class="i"><use href="#pencil"/></svg></button></div>
+  <div class="who" id="cWho"></div>
+  <div class="nums" id="cNums"></div>
+  <div class="head mon"><button class="rnd" id="cPrev" aria-label="Voriger Monat"><svg class="i"><use href="#chevron-left"/></svg></button><strong id="cTtl" aria-live="polite"></strong><button class="rnd" id="cNext" aria-label="Nächster Monat"><svg class="i"><use href="#chevron-right"/></svg></button></div>
+  <div class="cwd" id="cWd" aria-hidden="true"></div>
+  <div id="cGrid"></div>
+  <p class="hint">Tippe auf einen Tag, um ihn nachzutragen.</p>
+</dialog>
+
+<dialog id="dlg" aria-labelledby="fTtl">
+  <form id="form" novalidate>
+    <div class="head"><button type="button" class="rnd" id="cancel" aria-label="Abbrechen"><svg class="i"><use href="#x"/></svg></button><strong id="fTtl"></strong><button class="btn main">Speichern</button></div>
+    <button type="button" id="pick"><span class="blob" id="prev"></span>Bild ändern</button>
+    <input id="name" maxlength="40" placeholder="Name der Gewohnheit" aria-label="Name" autocomplete="off" enterkeyhint="done">
+    <p id="err" role="alert" hidden></p>
+    <h3>Farbe</h3><div class="grid" id="cols" role="radiogroup" aria-label="Farbe"></div>
+    <h3>Wie oft?</h3>
+    <button type="button" class="opt" role="radio" id="mDays">An bestimmten Tagen<span id="hDays"></span></button>
+    <div class="grid seven" id="days" role="group" aria-label="Wochentage"></div>
+    <button type="button" class="opt" role="radio" id="mPer">Anzahl pro Woche<span id="hPer"></span></button>
+    <div class="grid seven" id="per" role="radiogroup" aria-label="Mal pro Woche"></div>
+    <button type="button" class="btn warn" id="del">Gewohnheit löschen</button>
+  </form>
+</dialog>
+
+<dialog id="ico" aria-label="Bild auswählen">
+  <div class="head"><button class="rnd" id="iClose" aria-label="Zurück"><svg class="i"><use href="#arrow-left"/></svg></button><input id="q" type="search" placeholder="Bild suchen" aria-label="Bild suchen" autocomplete="off"></div>
+  <div id="icons" role="radiogroup" aria-label="Bild"></div>
+</dialog>
+<div id="toast" role="status" hidden><span></span><button></button></div>
+
+<script>
+{
+const KEY='meine-gewohnheiten-v1', $=i=>document.getElementById(i);
+const CATS={"Gesundheit": {"heart-pulse": "Herz Puls", "heart": "Herz", "pill": "Tablette Medizin", "tablets": "Tabletten Vitamine", "syringe": "Spritze", "stethoscope": "Arzt", "thermometer": "Thermometer", "bandage": "Pflaster", "scale": "Waage", "weight": "Gewicht", "shower-head": "Dusche", "bath": "Baden", "hand": "Hände", "eye": "Augen", "ear": "Ohr", "bone": "Knochen", "activity": "Aktivität", "wind": "Atmen", "cigarette-off": "Rauchfrei", "candy-off": "Zuckerfrei", "wine-off": "Kein Alkohol"}, "Sport": {"dumbbell": "Krafttraining Hantel", "footprints": "Schritte Gehen", "bike": "Fahrrad", "person-standing": "Dehnen", "waves": "Schwimmen", "mountain": "Wandern", "trophy": "Pokal", "medal": "Medaille", "volleyball": "Ball", "goal": "Tor", "target": "Ziel", "timer": "Timer", "stretch-horizontal": "Matte", "flame": "Flamme Kalorien", "kayak": "Paddeln", "swords": "Kampfsport"}, "Essen und Trinken": {"glass-water": "Wasser Glas", "droplet": "Tropfen Wasser", "milk": "Milch", "coffee": "Kaffee Tee", "cup-soda": "Limo", "beer": "Bier", "wine": "Wein", "apple": "Apfel Obst", "banana": "Banane", "cherry": "Kirsche", "citrus": "Zitrone", "grape": "Trauben", "carrot": "Karotte Gemüse", "salad": "Salat", "soup": "Suppe", "egg": "Ei", "fish": "Fisch", "beef": "Fleisch", "wheat": "Getreide", "croissant": "Croissant Frühstück", "sandwich": "Sandwich", "pizza": "Pizza", "cookie": "Keks", "ice-cream-cone": "Eis", "utensils": "Essen", "chef-hat": "Kochen"}, "Ruhe und Schlaf": {"moon": "Mond Nacht", "bed": "Bett Schlafen", "alarm-clock": "Wecker Aufstehen", "sun": "Sonne", "sunrise": "Sonnenaufgang Morgen", "sunset": "Sonnenuntergang Abend", "smile": "Gute Laune", "laugh": "Lachen", "star": "Stern", "sparkles": "Glanz", "flower": "Blume Meditation", "flower-2": "Blüte", "brain": "Kopf Denken", "armchair": "Sessel Entspannen", "hand-heart": "Dankbarkeit", "church": "Kirche Gebet"}, "Lernen und Arbeit": {"book-open": "Lesen Buch", "library": "Bücher", "notebook-pen": "Tagebuch", "pencil": "Schreiben", "graduation-cap": "Lernen Studium", "languages": "Sprachen", "lightbulb": "Idee", "calculator": "Rechnen", "code": "Programmieren", "laptop": "Laptop", "briefcase": "Arbeit", "presentation": "Präsentation", "chart-line": "Erfolg", "mail": "E-Mail", "list-checks": "Aufgaben", "calendar-check": "Planung", "microscope": "Forschen", "globe": "Welt", "newspaper": "Zeitung Nachrichten"}, "Zuhause": {"house": "Haus Haushalt", "brush-cleaning": "Putzen", "washing-machine": "Wäsche", "shirt": "Kleidung", "trash-2": "Müll", "recycle": "Recycling", "sprout": "Pflanzen", "leaf": "Natur Blatt", "tree-pine": "Baum Wald", "shovel": "Garten", "hammer": "Handwerk", "wrench": "Werkzeug", "paint-roller": "Streichen", "plug": "Strom", "car": "Auto", "fuel": "Tanken", "shopping-cart": "Einkaufen", "key": "Schlüssel"}, "Familie und Freunde": {"users": "Familie Freunde", "baby": "Baby Kind", "dog": "Hund", "cat": "Katze", "bird": "Vogel", "paw-print": "Haustier", "phone": "Anrufen", "message-circle": "Nachricht", "gift": "Geschenk", "cake": "Kuchen Geburtstag", "handshake": "Treffen Hilfe"}, "Hobby und Freizeit": {"music": "Musik", "guitar": "Gitarre", "piano": "Klavier", "drum": "Trommel", "mic": "Singen", "headphones": "Kopfhörer Podcast", "palette": "Malen", "camera": "Kamera Foto", "scissors": "Basteln Schere", "gamepad-2": "Spielen", "dices": "Würfel", "puzzle": "Puzzle", "film": "Film", "tent": "Camping", "plane": "Reisen Flugzeug", "map": "Karte Ausflug", "anchor": "Angeln Boot", "rocket": "Rakete Projekt"}, "Geld und Verzicht": {"piggy-bank": "Sparen", "wallet": "Geldbeutel", "coins": "Münzen Geld", "banknote": "Geldschein", "phone-off": "Handyfrei", "monitor-off": "Bildschirmfrei", "tv": "Fernsehen", "ban": "Verzicht", "shield-check": "Schutz", "lock": "Schloss", "bell": "Erinnerung", "flag": "Etappe", "check-check": "Erledigt", "zap": "Energie"}};
+const ICONS=Object.assign({},...Object.values(CATS));
+const COLORS=[['Koralle','#d98f7a'],['Orange','#d6a56f'],['Gelb','#d3be7c'],['Limette','#aebb80'],['Grün','#87b391'],['Türkis','#7bafa8'],['Himmel','#88b1c9'],['Blau','#95a5cc'],['Flieder','#ae9ecb'],['Pink','#ca98b6'],['Rot','#cb858c'],['Sand','#c0b29e']];
+const WD=['Mo','Di','Mi','Do','Fr','Sa','So'];
+const PRE=[['Wasser trinken','glass-water',6],['Bewegung','dumbbell',0],['Lesen','book-open',2],['Früh schlafen','moon',8],['Spazieren gehen','footprints',4]];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const ico=n=>`<svg class="i" aria-hidden="true"><use href="#${n}"/></svg>`;
+const key=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const parse=k=>{const[a,b,c]=k.split('-').map(Number);return new Date(a,b-1,c)};
+const shift=(k,n)=>{const d=parse(k);d.setDate(d.getDate()+n);return key(d)};
+const dow=k=>(parse(k).getDay()+6)%7;
+
+// Prüft gespeicherte oder importierte Daten; wirft bei fremden Dateien
+const clean=o=>{
+  if(!o||!Array.isArray(o.habits)||typeof o.log!=='object'||!o.log)throw Error('Format');
+  const ids=new Set(), habits=[];
+  for(const h of o.habits){
+    if(!h||!/^[\w-]{1,40}$/.test(h.id)||ids.has(h.id)||!String(h.name||'').trim())continue;
+    ids.add(h.id);
+    const days=Array.isArray(h.days)?[0,1,2,3,4,5,6].filter(d=>h.days.includes(d)):[];
+    habits.push({id:h.id,name:String(h.name).trim().slice(0,40),icon:ICONS[h.icon]?h.icon:'star',color:COLORS[h.color]?+h.color:0,days:days.length?days:[0,1,2,3,4,5,6],per:Number.isInteger(h.per)&&h.per>0&&h.per<8?h.per:0,created:/^\d{4}-\d\d-\d\d$/.test(h.created)?h.created:key(new Date())});
+  }
+  if(o.habits.length&&!habits.length)throw Error('Format');
+  const log={};
+  for(const k in o.log)if(/^\d{4}-\d\d-\d\d$/.test(k)&&Array.isArray(o.log[k])){const a=[...new Set(o.log[k])].filter(i=>ids.has(i));if(a.length)log[k]=a}
+  return{v:1,habits,log};
+};
+let S={v:1,habits:[],log:{}}, now=key(new Date()), sel=now, view='today', cur=null, F={}, tt, popped='';
+const load=()=>{let raw=null;try{raw=localStorage.getItem(KEY);if(raw)S=clean(JSON.parse(raw))}catch(e){try{if(raw)localStorage.setItem(KEY+'-defekt',raw)}catch(_){}}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Speichern ist in diesem Browser nicht möglich.')}};
+const toast=(t,label,fn)=>{clearTimeout(tt);const b=$('toast').lastChild;$('toast').firstChild.textContent=t;b.hidden=!label;b.textContent=label||'';b.onclick=()=>{$('toast').hidden=true;fn()};$('toast').hidden=false;tt=setTimeout(()=>$('toast').hidden=true,label?7000:4000)};
+
+const isDone=(h,k)=>!!S.log[k]&&S.log[k].includes(h.id);
+// per > 0: so oft pro Woche an beliebigen Tagen; per = 0: feste Wochentage
+const due=k=>S.habits.filter(h=>isDone(h,k)||(!h.per&&h.days.includes(dow(k))));
+const monday=k=>shift(k,-dow(k));
+const count=(h,k)=>{const m=monday(k);let n=0;for(let i=0;i<7;i++)if(isDone(h,shift(m,i)))n++;return n};
+const first=h=>Object.keys(S.log).filter(k=>S.log[k].includes(h.id)).concat(h.created).sort()[0];
+const streak=(h,k)=>{let n=0;const f=first(h);if(h.per){k=monday(k);if(count(h,k)<h.per)k=shift(k,-7);for(const m=monday(f);k>=m&&count(h,k)>=h.per;k=shift(k,-7))n++;return n}if(!isDone(h,k))k=shift(k,-1);for(;k>=f;k=shift(k,-1)){if(isDone(h,k))n++;else if(h.days.includes(dow(k)))break}return n};
+// Bei Wochenzielen zählen angebrochene Wochen erst, wenn das Ziel erreicht ist
+const rate=h=>{let a=0,b=0,k=now;const f=first(h);if(h.per){k=monday(now);for(let i=0;i<5&&shift(k,6)>=f;i++,k=shift(k,-7)){const c=Math.min(count(h,k),h.per);if(c===h.per||(i&&k>=f)){a+=c;b+=h.per}}return b?Math.round(a/b*100)+' %':'–'}for(let i=0;i<30&&k>=f;i++,k=shift(k,-1)){const d=isDone(h,k);if(d||(h.days.includes(dow(k))&&k!==now)){b++;if(d)a++}}return b?Math.round(a/b*100)+' %':'–'};
+
+const flip=(id,k)=>{const a=S.log[k]||[];if(a.includes(id)){S.log[k]=a.filter(i=>i!==id);if(!S.log[k].length)delete S.log[k];return false}S.log[k]=[...a,id];if(navigator.vibrate)navigator.vibrate(15);return true};
+const plan=h=>h.per?h.per+' Mal pro Woche':h.days.length===7?'Jeden Tag':h.days.map(d=>WD[d]).join(', ');
+const total=h=>Object.values(S.log).filter(a=>a.includes(h.id)).length;
+const nums=h=>{const n=streak(h,now);return`<span><b>${n}</b>${h.per?(n===1?'Woche':'Wochen')+' in Folge':'in Folge'}</span><span><b>${rate(h)}</b>${h.per?'in 5 Wochen':'in 30 Tagen'}</span><span><b>${total(h)}</b>insgesamt</span>`};
+let sorting=false, drag=null;
+
+const strip=()=>{
+  $('strip').innerHTML=Array.from({length:7},(_,i)=>shift(now,i-6)).map(k=>{const l=due(k),p=l.length?l.filter(h=>isDone(h,k)).length/l.length*100:0;
+    return`<button id="d${k}" data-k="${k}" aria-pressed="${k===sel}" aria-label="${parse(k).toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'})}">${WD[dow(k)]}<b style="--p:${p}%">${parse(k).getDate()}</b></button>`}).join('');
+};
+const line=h=>{const d=isDone(h,sel),n=streak(h,sel),c=h.per?count(h,sel):0;
+  const t=h.per?(c>=h.per?`Wochenziel erreicht, ${c} von ${h.per}`:`${c} von ${h.per} ${monday(sel)===monday(now)?'diese Woche':'in der Woche'}`):n?n+' Mal in Folge':'Noch keine Serie';
+  return`<div class="hab ${d?'done':''} ${popped===h.id?'pop':''}" style="--c:${COLORS[h.color][1]}"><button class="hit" id="t${h.id}" data-t="${h.id}" aria-pressed="${d}"><span class="blob">${ico(h.icon)}</span><span><strong>${esc(h.name)}</strong><small>${t}</small></span><span class="chk">${ico('check')}</span></button><button class="calb" data-c="${h.id}" id="k${h.id}" aria-label="Kalender: ${esc(h.name)}">${ico('calendar-days')}</button></div>`};
+const renderToday=()=>{
+  const l=due(sel), dn=l.filter(h=>isDone(h,sel)).length, y=shift(now,-1);
+  $('ttl').textContent=sel===now?'Heute':sel===y?'Gestern':parse(sel).toLocaleDateString('de-DE',{weekday:'long'});
+  $('date').textContent=parse(sel).toLocaleDateString('de-DE',sel>=y?{weekday:'long',day:'numeric',month:'long'}:{day:'numeric',month:'long'});
+  strip();$('strip').hidden=sorting;
+  if(!S.habits.length){sorting=false;$('strip').hidden=false;
+    $('body').innerHTML=`<h2 style="font-size:23px;margin-bottom:4px">Womit willst du anfangen?</h2><p class="sub" style="margin-bottom:16px">Tippe auf einen Vorschlag oder lege mit Plus etwas Eigenes an.</p><div class="pre">${PRE.map((p,i)=>`<button data-p="${i}" style="--c:${COLORS[p[2]][1]}"><span class="blob">${ico(p[1])}</span>${p[0]}${ico('plus')}</button>`).join('')}</div>`;return}
+  if(sorting){
+    $('body').innerHTML=`<div class="bar"><span>Am Griff ziehen</span><button id="sort">${ico('check')}Fertig</button></div><div class="sorting" id="sl">${S.habits.map(h=>`<div class="hab" data-id="${h.id}" style="--c:${COLORS[h.color][1]}"><span class="blob">${ico(h.icon)}</span><strong>${esc(h.name)}</strong><button class="grip" aria-label="${esc(h.name)} verschieben, Pfeiltasten hoch und runter">${ico('grip-horizontal')}</button></div>`).join('')}</div>`;return}
+  // Eine Liste in eigener Reihenfolge: feste Tage von heute und alle Wochenziele
+  const show=S.habits.filter(h=>h.per||l.includes(h));
+  $('body').innerHTML=`<div class="bar"><span>${l.length?`${dn} von ${l.length} erledigt`:show.length?'Diese Woche offen':'Für diesen Tag ist nichts geplant'}</span>${S.habits.length>1?`<button id="sort">${ico('arrow-up-down')}Sortieren</button>`:''}</div>${show.map(line).join('')}`;
+  popped='';
+};
+const renderAll=()=>{
+  const mo=monday(now);
+  $('list').innerHTML=S.habits.map(h=>{const w=WD.map((n,i)=>{const d=isDone(h,shift(mo,i));return`<span>${n}<i class="${d?'on':h.per||h.days.includes(i)?'':'off'}">${d?ico('check'):''}</i></span>`}).join('');
+    return`<button class="row" id="r${h.id}" data-c="${h.id}" style="--c:${COLORS[h.color][1]}"><span class="top"><span class="blob">${ico(h.icon)}</span><span><strong>${esc(h.name)}</strong><small>${plan(h)}</small></span>${ico('calendar-days')}</span><span class="wk">${w}</span><span class="nums">${nums(h)}</span></button>`}).join('')||'<div class="box"><p style="margin:0">Noch keine Gewohnheiten. Lege mit Plus deine erste an.</p></div>';
+};
+const anyOpen=()=>!!document.querySelector('dialog[open]');
+const render=()=>{const a=document.activeElement&&document.activeElement.id;
+  $('today').hidden=view!=='today';$('all').hidden=view!=='all';
+  $('nToday').removeAttribute('aria-current');$('nAll').removeAttribute('aria-current');
+  $(view==='today'?'nToday':'nAll').setAttribute('aria-current','page');
+  view==='today'?renderToday():renderAll();
+  if(a&&$(a)&&!anyOpen())$(a).focus({preventScroll:true})};
+const go=v=>{view=v;sorting=false;if(v==='today')sel=now;render();scrollTo(0,0)};
+const add=h=>{S.habits.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),created:now,...h});save();try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}};
+
+$('body').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.p){const p=PRE[b.dataset.p];add({name:p[0],icon:p[1],color:p[2],days:[0,1,2,3,4,5,6],per:0});render();return}
+  if(b.id==='sort'){sorting=!sorting;render();scrollTo(0,0);return}
+  if(b.dataset.c){openCal(b.dataset.c);return}
+  if(!b.dataset.t)return;
+  tick();if(flip(b.dataset.t,sel))popped=b.dataset.t;
+  save();render()};
+$('strip').onclick=e=>{const b=e.target.closest('button');if(b){sel=b.dataset.k;render()}};
+$('list').onclick=e=>{const b=e.target.closest('[data-c]');if(b)openCal(b.dataset.c)};
+$('nToday').onclick=()=>go('today');$('nAll').onclick=()=>go('all');$('add').onclick=()=>open();
+
+// Sortieren: Nachbarn wandern um die gezogene Zeile herum
+const keep=()=>{const o=[...$('sl').children].map(x=>x.dataset.id);S.habits.sort((a,b)=>o.indexOf(a.id)-o.indexOf(b.id));save()};
+$('body').addEventListener('pointerdown',e=>{const g=e.target.closest('.grip');if(!g||drag)return;e.preventDefault();const r=g.closest('.hab');drag={r,id:e.pointerId,off:e.clientY-r.getBoundingClientRect().top};r.classList.add('drag');g.setPointerCapture(e.pointerId)});
+$('body').addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;const{r,off}=drag;
+  if(e.clientY>innerHeight-110)scrollBy(0,8);else if(e.clientY<70)scrollBy(0,-8);
+  for(let s;(s=r.previousElementSibling)&&e.clientY<s.getBoundingClientRect().bottom-s.offsetHeight/2;)r.after(s);
+  for(let s;(s=r.nextElementSibling)&&e.clientY>s.getBoundingClientRect().top+s.offsetHeight/2;)r.before(s);
+  r.style.transform='';r.style.transform=`translateY(${e.clientY-off-r.getBoundingClientRect().top}px)`});
+const drop=e=>{if(!drag||e.pointerId!==drag.id)return;drag.r.style.transform='';drag.r.classList.remove('drag');drag=null;keep()};
+$('body').addEventListener('pointerup',drop);$('body').addEventListener('pointercancel',drop);
+$('body').addEventListener('keydown',e=>{const g=e.target.closest('.grip');if(!g||!/^Arrow(Up|Down)$/.test(e.key))return;e.preventDefault();const r=g.closest('.hab');
+  if(e.key==='ArrowUp')r.previousElementSibling&&r.after(r.previousElementSibling);else r.nextElementSibling&&r.before(r.nextElementSibling);keep()});
+
+// Formular
+const paint=()=>{
+  $('dlg').style.setProperty('--c',COLORS[F.color][1]);$('ico').style.setProperty('--c',COLORS[F.color][1]);$('prev').innerHTML=ico(F.icon);
+  document.querySelectorAll('#cols button').forEach((b,i)=>b.setAttribute('aria-checked',i===F.color));
+  const w=F.per>0;$('mDays').setAttribute('aria-checked',!w);$('mPer').setAttribute('aria-checked',w);$('days').hidden=w;$('per').hidden=!w;
+  $('hDays').textContent=w?'':F.days.length===7?'Jeden Tag':F.days.length+(F.days.length===1?' Tag':' Tage');$('hPer').textContent=w?F.per+' Mal, Tage egal':'';
+  document.querySelectorAll('#per button').forEach((b,i)=>b.setAttribute('aria-checked',i+1===F.per));
+  document.querySelectorAll('#days button').forEach((b,i)=>b.setAttribute('aria-pressed',F.days.includes(i)))};
+const open=h=>{cur=h||null;F=h?{icon:h.icon,color:h.color,days:[...h.days],per:h.per||0}:{icon:'star',color:S.habits.length%COLORS.length,days:[0,1,2,3,4,5,6],per:0};
+  $('fTtl').textContent=h?'Bearbeiten':'Neue Gewohnheit';$('name').value=h?h.name:'';$('err').hidden=true;$('del').hidden=!h;paint();$('dlg').showModal();$('dlg').scrollTop=0};
+$('cols').innerHTML=COLORS.map(c=>`<button type="button" role="radio" aria-label="${c[0]}" style="--k:${c[1]}">${ico('check')}</button>`).join('');
+$('days').innerHTML=WD.map(d=>`<button type="button">${d}</button>`).join('');
+$('per').innerHTML=WD.map((d,i)=>`<button type="button" role="radio" aria-label="${i+1} Mal pro Woche">${i+1}</button>`).join('');
+$('cols').onclick=e=>{const b=e.target.closest('button');if(b){F.color=[...$('cols').children].indexOf(b);paint()}};
+$('days').onclick=e=>{const b=e.target.closest('button');if(b){const i=[...$('days').children].indexOf(b);F.days=F.days.includes(i)?F.days.filter(d=>d!==i):[...F.days,i].sort();paint()}};
+$('mDays').onclick=()=>{F.per=0;if(!F.days.length)F.days=[0,1,2,3,4,5,6];paint()};
+$('mPer').onclick=()=>{if(!F.per)F.per=3;paint()};
+$('per').onclick=e=>{const b=e.target.closest('button');if(b){F.per=[...$('per').children].indexOf(b)+1;paint()}};
+$('form').onsubmit=e=>{e.preventDefault();const name=$('name').value.trim();
+  const m=!name?'Gib deiner Gewohnheit einen Namen.':!F.per&&!F.days.length?'Wähle mindestens einen Tag.':'';
+  if(m){$('err').textContent=m;$('err').hidden=false;return}
+  if(!F.days.length)F.days=[0,1,2,3,4,5,6];
+  if(cur){Object.assign(cur,F,{name});save()}else add({name,...F});
+  $('dlg').close();if($('cal').open)paintCal();render()};
+$('cancel').onclick=()=>$('dlg').close();
+$('del').onclick=()=>{const old=JSON.stringify(S),n=cur.name,id=cur.id;S.habits=S.habits.filter(h=>h.id!==id);for(const k in S.log){S.log[k]=S.log[k].filter(i=>i!==id);if(!S.log[k].length)delete S.log[k]}
+  save();$('dlg').close();$('cal').close();render();toast(`„${n}“ gelöscht`,'Rückgängig',()=>{S=JSON.parse(old);save();render()})};
+
+// Bildauswahl
+const icons=()=>{const q=$('q').value.trim().toLowerCase();
+  $('icons').innerHTML=Object.entries(CATS).map(([c,o])=>{const l=Object.entries(o).filter(([,n])=>!q||(n+' '+c).toLowerCase().includes(q));
+    return l.length?`<h3>${c}</h3><div class="grid">${l.map(([k,n])=>`<button type="button" role="radio" data-i="${k}" aria-label="${n}" aria-checked="${k===F.icon}">${ico(k)}</button>`).join('')}</div>`:''}).join('')||'<p class="hint">Kein passendes Bild gefunden. Versuch es mit einem anderen Wort.</p>'};
+$('pick').onclick=()=>{$('q').value='';icons();$('ico').showModal();$('ico').scrollTop=0;$('iClose').focus()};
+$('q').oninput=icons;$('iClose').onclick=()=>$('ico').close();
+$('icons').onclick=e=>{const b=e.target.closest('button');if(b){F.icon=b.dataset.i;paint();$('ico').close()}};
+
+// Kalender je Gewohnheit
+let mon='', ch='';
+const paintCal=()=>{const h=S.habits.find(x=>x.id===ch);if(!h){$('cal').close();return}
+  const d0=parse(mon+'-01'), n=new Date(d0.getFullYear(),d0.getMonth()+1,0).getDate();
+  $('cal').style.setProperty('--c',COLORS[h.color][1]);
+  $('cWho').innerHTML=`<span class="blob">${ico(h.icon)}</span><span><strong>${esc(h.name)}</strong><small>${plan(h)}</small></span>`;
+  $('cNums').innerHTML=nums(h);
+  $('cTtl').textContent=d0.toLocaleDateString('de-DE',{month:'long',year:'numeric'});
+  $('cNext').disabled=mon>=now.slice(0,7);
+  $('cGrid').innerHTML=Array.from({length:n},(_,i)=>{const k=mon+'-'+String(i+1).padStart(2,'0'),on=isDone(h,k);
+    return`<button data-k="${k}" id="c${k}" ${i?'':`style="grid-column:${dow(k)+1}"`} class="${h.per||h.days.includes(dow(k))?'':'off'} ${k===now?'now':''} ${on?'hit':''}" ${k>now?'disabled':''} aria-pressed="${on}" aria-label="${parse(k).toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'})}">${i+1}</button>`}).join('')};
+const openCal=id=>{tick();ch=id;mon=now.slice(0,7);paintCal();$('cal').showModal();$('cal').scrollTop=0};
+const moveCal=x=>{const d=parse(mon+'-01');d.setMonth(d.getMonth()+x);mon=key(d).slice(0,7);paintCal()};
+$('cWd').innerHTML=WD.map(d=>`<span>${d}</span>`).join('');
+$('cPrev').onclick=()=>moveCal(-1);$('cNext').onclick=()=>moveCal(1);
+$('cGrid').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const k=b.dataset.k;flip(ch,k);save();paintCal();$('c'+k).focus({preventScroll:true})};
+$('cEdit').onclick=()=>open(S.habits.find(h=>h.id===ch));
+$('cClose').onclick=()=>$('cal').close();
+$('cal').addEventListener('close',()=>render());
+
+// Backup
+$('exp').onclick=async()=>{const n=`gewohnheiten-${now}.json`,t=JSON.stringify(S,null,1),f=new File([t],n,{type:'application/json'});
+  if(matchMedia('(pointer:coarse)').matches&&navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]});return}catch(e){if(e.name==='AbortError')return}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=n;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),9000)};
+$('imp').onclick=()=>$('file').click();
+$('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{const n=clean(JSON.parse(await f.text())),old=S;S=n;save();render();toast('Backup wiederhergestellt','Rückgängig',()=>{S=old;save();render()})}catch(_){toast('Diese Datei ist kein gültiges Backup.')}};
+
+// Tageswechsel, auch wenn die App offen bleibt
+const tick=()=>{const k=key(new Date());if(k!==now){if(sel===now)sel=k;now=k;return true}};
+const check=()=>{if(!document.hidden&&!anyOpen()&&!drag&&tick())render()};
+document.addEventListener('visibilitychange',check);setInterval(check,30000);
+addEventListener('storage',e=>{if(e.key===KEY&&!anyOpen()&&!drag){load();render()}});
+load();go('today');
+if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
