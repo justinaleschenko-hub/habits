@@ -1,7 +1,7 @@
 // Macht die App offline nutzbar. Neue Versionen werden im Hintergrund geladen
 // und erscheinen beim nächsten Start.
-const CACHE = 'meine-gewohnheiten-1';
-const FILES = ['./', 'index.html', 'manifest.json', 'icon.png'];
+const CACHE = 'meine-gewohnheiten-2';
+const FILES = ['./', 'index.html', 'manifest.json', 'icon.png', 'favicon.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
